@@ -1,0 +1,553 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<link rel="icon" href="data:," />
+<title>Frog Pond at Dusk</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    overflow: hidden;
+    background: #10142b;
+    font-family: Georgia, "Times New Roman", serif;
+    padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+  }
+  button { font: inherit; touch-action: manipulation; }
+  button:focus-visible { outline: 2px solid #ffd98a; outline-offset: 4px; border-radius: 50%; }
+
+  .scene {
+    position: relative;
+    width: 100%;
+    height: 100dvh;
+    min-height: 520px;
+    overflow: hidden;
+    isolation: isolate;
+    background:
+      linear-gradient(to bottom,
+        #141737 0%, #23204d 22%, #46305e 38%, #7a4a63 47%,
+        #c97b5a 52%, #2c3a5e 53.5%, #1d2c4e 62%, #14233f 78%, #0c1a30 100%);
+  }
+
+  /* ---------- sky ---------- */
+  .stars, .fireflies { position: absolute; inset: 0; pointer-events: none; }
+  .star { position: absolute; border-radius: 50%; background: #ffeecb; animation: twinkle 4s ease-in-out infinite alternate; }
+  @keyframes twinkle { from { opacity: .25; } to { opacity: .95; } }
+
+  .moon {
+    position: absolute; left: 9%; top: 7%;
+    width: 54px; height: 54px; border-radius: 50%;
+    background: radial-gradient(circle at 38% 36%, #fff8e2, #f3dfae 70%, #e6c98f);
+    box-shadow: 0 0 34px 10px rgba(255, 232, 178, .28), 0 0 90px 34px rgba(255, 220, 160, .12);
+    pointer-events: none;
+  }
+  .moon::after {
+    content: ""; position: absolute; inset: 0; border-radius: 50%;
+    background:
+      radial-gradient(circle at 62% 58%, rgba(190,160,105,.35) 0 6px, transparent 7px),
+      radial-gradient(circle at 34% 70%, rgba(190,160,105,.3) 0 4px, transparent 5px),
+      radial-gradient(circle at 72% 30%, rgba(190,160,105,.28) 0 3.5px, transparent 4.5px);
+  }
+
+  .treeline { position: absolute; left: 0; right: 0; top: 40.5%; width: 100%; height: 14%; pointer-events: none; }
+
+  /* ---------- water light ---------- */
+  .shimmer { position: absolute; left: 0; right: 0; top: 53.5%; bottom: 0; pointer-events: none; overflow: hidden; }
+  .streak {
+    position: absolute; height: 3px; border-radius: 3px;
+    background: linear-gradient(to right, transparent, rgba(255,205,140,.5), transparent);
+    animation: drift 7s ease-in-out infinite alternate;
+  }
+  .streak.cool { background: linear-gradient(to right, transparent, rgba(180,205,255,.34), transparent); }
+  @keyframes drift { from { transform: translateX(-14px); opacity: .45; } to { transform: translateX(14px); opacity: 1; } }
+
+  .lantern-reflection {
+    position: absolute; top: 55%; right: 4%;
+    width: 130px; height: 42%;
+    background: repeating-linear-gradient(to bottom,
+      rgba(255,176,84,.34) 0 3px, transparent 3px 13px);
+    -webkit-mask-image: radial-gradient(ellipse 60% 50% at 50% 0%, #000 30%, transparent 78%);
+            mask-image: radial-gradient(ellipse 60% 50% at 50% 0%, #000 30%, transparent 78%);
+    filter: blur(2px);
+    opacity: .85;
+    transition: opacity 1.2s ease;
+    pointer-events: none;
+  }
+  .scene.dim .lantern-reflection { opacity: .22; }
+
+  /* ---------- words ---------- */
+  .line {
+    position: absolute; top: max(20px, env(safe-area-inset-top, 0px)); left: 0; right: 0;
+    margin: 0; text-align: center; z-index: 30; pointer-events: none;
+    color: #ffe9c4; font-size: clamp(1.25rem, 5.4vw, 1.8rem); font-style: italic;
+    letter-spacing: .02em; text-shadow: 0 2px 18px rgba(10,8,40,.75);
+  }
+  .counter {
+    position: absolute; z-index: 30; pointer-events: none;
+    left: 50%; transform: translateX(-50%);
+    bottom: calc(14px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+    color: rgba(255, 233, 196, .72); font-size: .82rem; font-style: italic;
+    letter-spacing: .06em; text-shadow: 0 1px 10px rgba(0,0,0,.8);
+    background: rgba(10, 18, 36, .38); padding: 5px 14px; border-radius: 999px;
+    backdrop-filter: blur(3px);
+  }
+  .counter b { font-weight: 400; color: #ffd98a; }
+
+  /* ---------- lily pads & frogs ---------- */
+  .pad {
+    position: absolute; z-index: 10;
+    border: 0; background: none; padding: 0; cursor: pointer;
+    transform: translate(-50%, -50%);
+    min-width: 76px; min-height: 76px;
+    width: min(var(--w), 34vw);
+  }
+  @media (min-width: 760px) { .pad { width: min(calc(var(--w) * 1.5), 23vw); } }
+  .pad svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .pad .bob { animation: bob 5.5s ease-in-out infinite alternate; transform-origin: 50% 60%; }
+  @keyframes bob { from { transform: translateY(-2px) rotate(-.6deg); } to { transform: translateY(3px) rotate(.7deg); } }
+
+  .frog {
+    transform: translateY(34px) scale(.82);
+    opacity: 0;
+    transform-origin: 50% 78%;
+    transition: transform .55s cubic-bezier(.34, 1.56, .64, 1), opacity .3s ease;
+  }
+  .pad.up .frog { transform: translateY(0) scale(1); opacity: 1; }
+  .pad.up .frog .throat { animation: croak .9s ease-in-out 2; transform-origin: 50% 72%; }
+  @keyframes croak { 0%,100% { transform: scale(1); } 45% { transform: scale(1.22); } }
+  .pad.wiggle .frog { animation: wiggle .45s ease-in-out; }
+  @keyframes wiggle { 0%,100% { transform: translateY(0) rotate(0); } 35% { transform: translateY(-7px) rotate(-3deg); } 70% { transform: translateY(-2px) rotate(3deg); } }
+
+  .eyes-hint { opacity: .9; transition: opacity .3s ease; }
+  .pad.up .eyes-hint { opacity: 0; }
+
+  /* ---------- ripples ---------- */
+  .ripple-layer { position: absolute; inset: 0; z-index: 5; pointer-events: none; }
+  .ripple {
+    position: absolute; border: 2px solid rgba(255, 224, 170, .55); border-radius: 50%;
+    transform: translate(-50%, -50%) scale(.15, .055);
+    animation: ripple-out 2.4s ease-out forwards;
+  }
+  .ripple.r2 { animation-delay: .28s; border-color: rgba(190, 215, 255, .4); }
+  .ripple.r3 { animation-delay: .56s; border-color: rgba(255, 224, 170, .3); }
+  @keyframes ripple-out {
+    0% { opacity: .9; }
+    100% { opacity: 0; transform: translate(-50%, -50%) scale(1, .36); }
+  }
+  .ambient-ripple {
+    position: absolute; border: 1.5px solid rgba(200, 220, 255, .22); border-radius: 50%;
+    transform: translate(-50%, -50%);
+    animation: ambient 9s ease-out infinite;
+  }
+  @keyframes ambient {
+    0% { width: 24px; height: 9px; opacity: 0; }
+    18% { opacity: .8; }
+    100% { width: 190px; height: 62px; opacity: 0; }
+  }
+
+  /* ---------- lantern ---------- */
+  .lantern-wrap {
+    position: absolute; z-index: 20; right: 3.5%; top: 30%;
+    width: clamp(96px, 24vw, 150px);
+    display: flex; flex-direction: column; align-items: center; pointer-events: none;
+  }
+  .post {
+    width: 9px; height: 34dvh; margin-top: -18px;
+    background: linear-gradient(to right, #2a1c14, #4a3220 45%, #241710);
+    border-radius: 4px;
+    box-shadow: 3px 0 10px rgba(0,0,0,.45);
+  }
+  .post, .post-base { pointer-events: none; }
+  .post-base {
+    width: 62px; height: 20px; margin-top: -10px; border-radius: 50%; opacity: .85;
+    background:
+      radial-gradient(ellipse 34px 15px at 30% 55%, #3d4658 60%, transparent 61%),
+      radial-gradient(ellipse 40px 17px at 68% 45%, #323c4e 60%, transparent 61%),
+      radial-gradient(ellipse 26px 12px at 52% 70%, #47536a 60%, transparent 61%);
+  }
+  .lantern {
+    position: relative; border: 0; background: none; padding: 10px; cursor: pointer;
+    min-width: 76px; min-height: 76px; z-index: 2; pointer-events: auto;
+  }
+  .glow {
+    position: absolute; left: 50%; top: 52%;
+    width: 340px; height: 340px; border-radius: 50%;
+    transform: translate(-50%, -50%) scale(1);
+    background: radial-gradient(circle,
+      rgba(255, 196, 100, .5) 0%, rgba(255, 164, 70, .26) 34%,
+      rgba(255, 140, 60, .1) 58%, transparent 72%);
+    transition: opacity 1.2s ease, transform 1.2s ease;
+    pointer-events: none;
+    animation: flicker 3.6s ease-in-out infinite alternate;
+  }
+  @keyframes flicker { from { opacity: .88; } to { opacity: 1; } }
+  .scene.dim .glow { opacity: .18 !important; transform: translate(-50%, -50%) scale(.55); animation: none; }
+  .lantern svg { display: block; width: clamp(58px, 15vw, 84px); height: auto; overflow: visible; position: relative; }
+  .flame { transition: opacity 1s ease; transform-origin: 50% 78%; animation: flame-sway 2.4s ease-in-out infinite alternate; }
+  @keyframes flame-sway { from { transform: rotate(-2.4deg) scaleY(.97); } to { transform: rotate(2.4deg) scaleY(1.05); } }
+  .scene.dim .flame { opacity: .32; }
+  .glass { transition: fill 1s ease; }
+  .scene.dim .glass { fill: rgba(255, 190, 110, .1); }
+
+  /* ---------- ferns & fireflies ---------- */
+  .ferns { position: absolute; bottom: 0; width: clamp(190px, 46vw, 440px); height: auto; z-index: 15; pointer-events: none; }
+  .ferns.left { left: 0; }
+  .ferns.right { right: 0; transform: scaleX(-1); }
+  .firefly {
+    position: absolute; width: 5px; height: 5px; border-radius: 50%;
+    background: #ffe9a3; box-shadow: 0 0 10px 3px rgba(255, 220, 130, .65);
+    opacity: 0; animation: firefly 11s ease-in-out infinite;
+    transition: opacity 1.2s ease;
+  }
+  .scene.dim .firefly { animation-duration: 8s; }
+  @keyframes firefly {
+    0%, 100% { transform: translate(0, 0); opacity: 0; }
+    18% { opacity: .95; }
+    38% { transform: translate(26px, -34px); opacity: .25; }
+    55% { opacity: .9; }
+    76% { transform: translate(-18px, -58px); opacity: .3; }
+  }
+
+  .bank {
+    position: absolute; left: -6%; right: -6%; bottom: -9%; height: 19%; z-index: 12;
+    background: radial-gradient(ellipse 75% 100% at 50% 115%, #12271c 55%, #0a1a13 78%, transparent 79%);
+    pointer-events: none;
+  }
+
+  @media (min-width: 760px) {
+    .lantern-wrap { right: 9%; top: 27%; }
+    .moon { left: 13%; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .star, .streak, .pad .bob, .glow, .flame, .firefly,
+    .ambient-ripple, .pad.up .frog .throat, .pad.wiggle .frog { animation: none !important; }
+    .firefly { opacity: .55; }
+    .frog { transition: opacity .2s ease; transform: none; }
+    .pad.up .frog { transform: none; }
+    .ripple { animation-duration: .01s; }
+  }
+</style>
+</head>
+<body>
+<main class="scene" id="scene" aria-label="A dusky pond with lily pads and a lantern">
+  <div class="stars" id="stars" aria-hidden="true"></div>
+  <div class="moon" aria-hidden="true"></div>
+
+  <svg class="treeline" viewBox="0 0 800 120" preserveAspectRatio="none" aria-hidden="true">
+    <path fill="#191b3d" d="M0,120 L0,84 Q18,58 38,80 Q52,44 74,74 Q92,52 110,78 Q128,40 150,72 Q170,50 188,80 Q206,46 228,74 Q246,54 264,80 Q284,42 306,72 Q326,52 344,80 Q362,48 384,74 Q402,56 420,80 Q440,44 462,72 Q482,52 500,80 Q518,46 540,74 Q558,54 576,80 Q596,40 618,72 Q638,52 656,80 Q674,48 696,74 Q714,56 732,80 Q752,50 772,76 Q788,62 800,78 L800,120 Z"/>
+    <path fill="#10142e" d="M0,120 L0,92 Q70,72 140,88 T300,86 T460,90 T620,84 T800,90 L800,120 Z"/>
+  </svg>
+
+  <div class="shimmer" id="shimmer" aria-hidden="true"></div>
+  <div class="lantern-reflection" aria-hidden="true"></div>
+  <div class="ripple-layer" id="ripples" aria-hidden="true"></div>
+
+  <p class="line">tap a lily pad, love</p>
+
+  <!-- lily pads are added by script -->
+  <div id="pads"></div>
+
+  <div class="lantern-wrap">
+    <button class="lantern" id="lantern" type="button" aria-pressed="true" aria-label="Lantern — tap to soften its glow">
+      <span class="glow" aria-hidden="true"></span>
+      <svg viewBox="0 0 100 132" aria-hidden="true">
+        <path d="M50 4 q14 10 0 20 q-14 -10 0 -20" fill="none" stroke="#1d130c" stroke-width="4"/>
+        <path d="M22 34 L50 20 L78 34 L72 42 L28 42 Z" fill="#33200f"/>
+        <rect class="glass" x="30" y="42" width="40" height="56" rx="7" fill="rgba(255,196,110,.34)"/>
+        <g class="flame">
+          <ellipse cx="50" cy="74" rx="11" ry="19" fill="#ffb84f"/>
+          <ellipse cx="50" cy="79" rx="6.5" ry="12" fill="#ffe3a1"/>
+          <ellipse cx="50" cy="85" rx="3" ry="6" fill="#fff7dd"/>
+        </g>
+        <path d="M30 42 v56 M70 42 v56 M50 42 v56" stroke="#2a1a0d" stroke-width="4"/>
+        <rect x="26" y="98" width="48" height="8" rx="3" fill="#33200f"/>
+        <rect x="38" y="106" width="24" height="6" rx="3" fill="#241710"/>
+      </svg>
+    </button>
+    <div class="post" aria-hidden="true"></div>
+    <div class="post-base" aria-hidden="true"></div>
+  </div>
+
+  <div class="bank" aria-hidden="true"></div>
+  <svg class="ferns left" id="fernsL" viewBox="0 0 420 400" aria-hidden="true"></svg>
+  <svg class="ferns right" id="fernsR" viewBox="0 0 420 400" aria-hidden="true"></svg>
+  <div class="fireflies" id="fireflies" aria-hidden="true"></div>
+
+  <p class="counter" aria-live="polite">frogs greeted · <b id="count">0</b></p>
+</main>
+
+<script>
+(function () {
+  "use strict";
+  var scene = document.getElementById("scene");
+  var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var rand = function (a, b) { return a + Math.random() * (b - a); };
+
+  /* ---------- stars, shimmer, fireflies ---------- */
+  var stars = document.getElementById("stars");
+  for (var i = 0; i < 70; i++) {
+    var s = document.createElement("span");
+    s.className = "star";
+    var sz = rand(1, 2.6);
+    s.style.cssText = "left:" + rand(0, 100) + "%;top:" + rand(0, 44) +
+      "%;width:" + sz + "px;height:" + sz + "px;animation-delay:" + rand(0, 4) + "s";
+    stars.appendChild(s);
+  }
+
+  var shimmer = document.getElementById("shimmer");
+  for (var j = 0; j < 26; j++) {
+    var st = document.createElement("span");
+    st.className = "streak" + (Math.random() < 0.45 ? " cool" : "");
+    st.style.cssText = "left:" + rand(2, 88) + "%;top:" + rand(2, 92) +
+      "%;width:" + rand(34, 130) + "px;animation-delay:" + rand(0, 6) + "s";
+    shimmer.appendChild(st);
+  }
+
+  var flies = document.getElementById("fireflies");
+  for (var k = 0; k < 14; k++) {
+    var f = document.createElement("span");
+    f.className = "firefly";
+    f.style.cssText = "left:" + rand(4, 92) + "%;top:" + rand(46, 88) +
+      "%;animation-delay:" + rand(0, 11) + "s";
+    flies.appendChild(f);
+  }
+
+  /* ---------- Christmas ferns along the bank ---------- */
+  var NS = "http://www.w3.org/2000/svg";
+  var fernL = document.getElementById("fernsL");
+  var fernR = document.getElementById("fernsR");
+
+  function frond(x, y, len, lean, tone) {
+    var g = document.createElementNS(NS, "g");
+    var tipX = x + lean * len, tipY = y - len;
+    var ctrlX = x + lean * len * 0.25, ctrlY = y - len * 0.72;
+    var stem = document.createElementNS(NS, "path");
+    stem.setAttribute("d", "M" + x + " " + y + " Q" + ctrlX + " " + ctrlY + " " + tipX + " " + tipY);
+    stem.setAttribute("fill", "none");
+    stem.setAttribute("stroke", tone);
+    stem.setAttribute("stroke-width", "3");
+    stem.setAttribute("stroke-linecap", "round");
+    g.appendChild(stem);
+
+    var steps = 15;
+    for (var n = 2; n <= steps; n++) {
+      var t = n / steps;
+      var px = (1 - t) * (1 - t) * x + 2 * (1 - t) * t * ctrlX + t * t * tipX;
+      var py = (1 - t) * (1 - t) * y + 2 * (1 - t) * t * ctrlY + t * t * tipY;
+      var leafLen = len * 0.24 * Math.sin(Math.PI * Math.min(1, t * 1.12)) + 4;
+      [-1, 1].forEach(function (side) {
+        var leaf = document.createElementNS(NS, "ellipse");
+        var ang = side * (52 - t * 22) + lean * 34;
+        leaf.setAttribute("cx", px + side * leafLen * 0.42);
+        leaf.setAttribute("cy", py - leafLen * 0.18);
+        leaf.setAttribute("rx", leafLen * 0.52);
+        leaf.setAttribute("ry", Math.max(2.6, leafLen * 0.13));
+        leaf.setAttribute("fill", tone);
+        leaf.setAttribute("opacity", String(0.72 + t * 0.28));
+        leaf.setAttribute("transform",
+          "rotate(" + ang + " " + (px + side * leafLen * 0.42) + " " + (py - leafLen * 0.18) + ")");
+        g.appendChild(leaf);
+      });
+    }
+    return g;
+  }
+
+  var tones = ["#173d2a", "#1d4d33", "#265c3c", "#12301f"];
+  function fernCluster(svg, cx, baseY, scale, count) {
+    for (var n = 0; n < count; n++) {
+      var lean = (n / (count - 1) - 0.5) * 1.5 + rand(-0.12, 0.12);
+      svg.appendChild(frond(
+        cx + rand(-16, 16), baseY,
+        rand(120, 215) * scale, lean,
+        tones[Math.floor(Math.random() * tones.length)]
+      ));
+    }
+  }
+  fernCluster(fernL, 34, 408, 1.1, 7);
+  fernCluster(fernL, 138, 412, 0.72, 6);
+  fernCluster(fernR, 34, 408, 1.15, 7);
+  fernCluster(fernR, 138, 412, 0.68, 6);
+
+  /* ---------- lily pads & frogs ---------- */
+  var padsData = [
+    { x: 20, y: 64, w: 148, note: 1046.5, skin: "#5da85c", belly: "#eaf3c8", flower: false },
+    { x: 44, y: 59, w: 104, note: 880.0,  skin: "#6cb86a", belly: "#f2f6d2", flower: true },
+    { x: 66, y: 66, w: 132, note: 1174.7, skin: "#4f9e63", belly: "#e6f2c4", flower: false },
+    { x: 30, y: 77, w: 186, note: 783.99, skin: "#67b06a", belly: "#f4f7d6", flower: false },
+    { x: 58, y: 79, w: 168, note: 1318.5, skin: "#58a878", belly: "#ecf4cd", flower: true },
+    { x: 84, y: 76, w: 118, note: 987.77, skin: "#71bc6e", belly: "#f2f6d2", flower: false },
+    { x: 14, y: 85, w: 104, note: 659.25, skin: "#4f9e63", belly: "#e6f2c4", flower: false }
+  ];
+
+  function padSvg(d, idx) {
+    var notch = idx % 2 === 0 ? "M100 92 L148 62 A72 34 0 1 0 150 96 Z" : "M100 92 L52 60 A72 34 0 1 1 50 98 Z";
+    var flower = d.flower ?
+      '<g transform="translate(142 78)">' +
+        '<path d="M0 0 q-14 -16 -5 -28 q11 6 10 24 Z" fill="#f4a9c0"/>' +
+        '<path d="M4 0 q14 -16 5 -28 q-11 6 -10 24 Z" fill="#ef93b2"/>' +
+        '<path d="M2 0 q-8 -20 2 -32 q9 12 2 32 Z" fill="#f9c3d4"/>' +
+        '<circle cx="2" cy="-4" r="3.4" fill="#ffd98a"/></g>' : "";
+    return '<svg viewBox="0 0 200 150" aria-hidden="true"><g class="bob" style="animation-delay:' + (idx * -0.9) + 's">' +
+      '<ellipse cx="100" cy="104" rx="76" ry="30" fill="rgba(6,16,28,.45)"/>' +
+      '<path d="' + notch + '" fill="#2e6b46"/>' +
+      '<path d="M100 92 L58 76 M100 92 L76 66 M100 92 L100 60 M100 92 L126 68 M100 92 L142 84" stroke="rgba(190,230,180,.28)" stroke-width="2.4" stroke-linecap="round"/>' +
+      '<g class="eyes-hint" transform="translate(0 -20)">' +
+        '<circle cx="88" cy="86" r="6.5" fill="' + d.skin + '"/>' +
+        '<circle cx="112" cy="86" r="6.5" fill="' + d.skin + '"/>' +
+        '<circle cx="88" cy="85" r="3.6" fill="#fffbe9"/>' +
+        '<circle cx="112" cy="85" r="3.6" fill="#fffbe9"/>' +
+        '<circle cx="88.8" cy="85.6" r="1.9" fill="#17251a"/>' +
+        '<circle cx="112.8" cy="85.6" r="1.9" fill="#17251a"/>' +
+      '</g>' +
+      '<g class="frog">' +
+        '<ellipse cx="100" cy="86" rx="34" ry="30" fill="' + d.skin + '"/>' +
+        '<ellipse class="throat" cx="100" cy="98" rx="19" ry="15" fill="' + d.belly + '"/>' +
+        '<circle cx="80" cy="58" r="13" fill="' + d.skin + '"/>' +
+        '<circle cx="120" cy="58" r="13" fill="' + d.skin + '"/>' +
+        '<circle cx="80" cy="58" r="8.6" fill="#fffbe9"/>' +
+        '<circle cx="120" cy="58" r="8.6" fill="#fffbe9"/>' +
+        '<circle cx="81.5" cy="59.5" r="4.4" fill="#17251a"/>' +
+        '<circle cx="121.5" cy="59.5" r="4.4" fill="#17251a"/>' +
+        '<circle cx="83" cy="57.6" r="1.5" fill="#ffffff"/>' +
+        '<circle cx="123" cy="57.6" r="1.5" fill="#ffffff"/>' +
+        '<circle cx="76" cy="82" r="6" fill="rgba(244,150,150,.55)"/>' +
+        '<circle cx="124" cy="82" r="6" fill="rgba(244,150,150,.55)"/>' +
+        '<path d="M88 80 q12 10 24 0" fill="none" stroke="#24402a" stroke-width="3.4" stroke-linecap="round"/>' +
+        '<ellipse cx="66" cy="108" rx="13" ry="6" fill="' + d.skin + '"/>' +
+        '<ellipse cx="134" cy="108" rx="13" ry="6" fill="' + d.skin + '"/>' +
+      '</g>' +
+      flower +
+      '</g></svg>';
+  }
+
+  var padsHost = document.getElementById("pads");
+  var padEls = padsData.map(function (d, idx) {
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = "pad";
+    b.setAttribute("aria-label", "Lily pad — tap to say hello to a frog");
+    b.style.cssText = "left:" + d.x + "%;top:" + d.y + "%;--w:" + d.w + "px";
+    b.innerHTML = padSvg(d, idx);
+    b.addEventListener("click", function () { greet(b, d); });
+    padsHost.appendChild(b);
+    return b;
+  });
+
+  /* ---------- ripples ---------- */
+  var rippleLayer = document.getElementById("ripples");
+  function ripple(xPct, yPct, size) {
+    if (reduced) return;
+    ["", "r2", "r3"].forEach(function (cls) {
+      var r = document.createElement("span");
+      r.className = "ripple " + cls;
+      r.style.cssText = "left:" + xPct + "%;top:" + yPct + "%;width:" + size + "px;height:" + size + "px";
+      rippleLayer.appendChild(r);
+      setTimeout(function () { r.remove(); }, 3400);
+    });
+  }
+  if (!reduced) {
+    [[16, 72], [52, 71], [76, 90], [38, 92]].forEach(function (p, i) {
+      var a = document.createElement("span");
+      a.className = "ambient-ripple";
+      a.style.cssText = "left:" + p[0] + "%;top:" + p[1] + "%;animation-delay:" + (i * 2.3) + "s";
+      rippleLayer.appendChild(a);
+    });
+  }
+
+  /* tapping open water just makes a ripple */
+  scene.addEventListener("pointerdown", function (e) {
+    if (e.target.closest("button")) return;
+    var rect = scene.getBoundingClientRect();
+    var x = (e.clientX - rect.left) / rect.width * 100;
+    var y = (e.clientY - rect.top) / rect.height * 100;
+    if (y > 52) ripple(x, y, rand(120, 190));
+  });
+
+  /* ---------- soft peep (Web Audio, only after a tap) ---------- */
+  var audio = null;
+  function peep(freq) {
+    try {
+      if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)();
+      if (audio.state === "suspended") audio.resume();
+      var t = audio.currentTime;
+      var osc = audio.createOscillator();
+      var gain = audio.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(freq * 0.92, t);
+      osc.frequency.exponentialRampToValueAtTime(freq * 1.12, t + 0.07);
+      osc.frequency.exponentialRampToValueAtTime(freq, t + 0.22);
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.exponentialRampToValueAtTime(0.11, t + 0.035);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.34);
+      osc.connect(gain).connect(audio.destination);
+      osc.start(t);
+      osc.stop(t + 0.4);
+
+      /* a tiny water blip underneath */
+      var blip = audio.createOscillator();
+      var bg = audio.createGain();
+      blip.type = "sine";
+      blip.frequency.setValueAtTime(340, t);
+      blip.frequency.exponentialRampToValueAtTime(150, t + 0.14);
+      bg.gain.setValueAtTime(0.0001, t);
+      bg.gain.exponentialRampToValueAtTime(0.028, t + 0.02);
+      bg.gain.exponentialRampToValueAtTime(0.0001, t + 0.18);
+      blip.connect(bg).connect(audio.destination);
+      blip.start(t);
+      blip.stop(t + 0.22);
+    } catch (err) { /* quiet pond is fine too */ }
+  }
+
+  /* ---------- greeting ---------- */
+  var count = 0;
+  var countEl = document.getElementById("count");
+  var timers = new WeakMap();
+
+  function greet(el, d) {
+    count += 1;
+    countEl.textContent = String(count);
+    peep(d.note * rand(0.97, 1.04));
+    ripple(d.x, d.y + 3.5, d.w * 1.9);
+    if (el.classList.contains("up")) {
+      el.classList.remove("wiggle");
+      void el.offsetWidth;
+      el.classList.add("wiggle");
+    } else {
+      el.classList.add("up");
+    }
+    clearTimeout(timers.get(el));
+    timers.set(el, setTimeout(function () { el.classList.remove("up"); }, 3200));
+  }
+
+  /* now and then, someone peeks up on their own — silently */
+  if (!reduced) {
+    setInterval(function () {
+      if (document.hidden) return;
+      var idx = Math.floor(Math.random() * padEls.length);
+      var el = padEls[idx];
+      if (el.classList.contains("up")) return;
+      el.classList.add("up");
+      ripple(padsData[idx].x, padsData[idx].y + 3.5, padsData[idx].w * 1.5);
+      clearTimeout(timers.get(el));
+      timers.set(el, setTimeout(function () { el.classList.remove("up"); }, 2600));
+    }, 9000);
+  }
+
+  /* ---------- lantern ---------- */
+  var lantern = document.getElementById("lantern");
+  lantern.addEventListener("click", function () {
+    var dim = scene.classList.toggle("dim");
+    lantern.setAttribute("aria-pressed", String(!dim));
+    lantern.setAttribute("aria-label", dim
+      ? "Lantern, softly dim — tap to warm it back up"
+      : "Lantern — tap to soften its glow");
+    ripple(88, 62, 150);
+  });
+})();
+</script>
+</body>
+</html>
